@@ -37,11 +37,17 @@ podman run --rm \
         apt-get update -qq
         apt-get install -y -qq --no-install-recommends \
             python3.11 python3.11-venv python3.11-dev libpython3.11 binutils \
-            libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 >/dev/null
+            libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
+            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xinerama0 libxcb-xkb1 >/dev/null
         python3.11 -m venv /tmp/venv-build
         . /tmp/venv-build/bin/activate
         pip install --quiet --upgrade pip
         pip install --quiet pyinstaller
+        # PySide6 6.12.0 on Python 3.11 crashes in QPainter.drawPath ("none_dealloc:
+        # deallocating None") -- see DT-25. Stay on 6.11 for the bundle.
+        pip install --quiet "PySide6>=6.6,<6.12"
         pip install --quiet -e .
         pyinstaller --clean --noconfirm \
             packaging/nmlinux.spec \
@@ -72,6 +78,7 @@ BLACKLISTED_LIBS=(
     libX11.so.6 libX11-xcb.so.1
     libfontconfig.so.1 libfreetype.so.6 libharfbuzz.so.0 libfribidi.so.0
     libexpat.so.1 libuuid.so.1 libcom_err.so.2 libgmp.so.10 libz.so.1
+    libgpg-error.so.0
 )
 for lib in "${BLACKLISTED_LIBS[@]}"; do
     rm -f "$APPDIR/_app/_internal/$lib"

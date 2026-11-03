@@ -1,6 +1,6 @@
-# NMLinux · v1.7.14
+# NMLinux · v1.7.15
 
-[![Version](https://img.shields.io/badge/version-1.7.14-brightgreen.svg)](https://github.com/thongor77/nmlinux/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.7.15-brightgreen.svg)](https://github.com/thongor77/nmlinux/releases/latest)
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS-orange.svg)](#installation)
@@ -65,6 +65,10 @@ Found a bug anyway? That's useful, not embarrassing — [open an issue](https://
 ---
 
 ## Changelog
+
+### v1.7.15 — 2026-11-03
+
+- **AppImage — fix startup crash, take 3**: after v1.7.14 fixed the glibc problem, the AppImageHub test still failed because the app exited before showing a window — Qt's `xcb` platform plugin could not load (`libxkbcommon-x11.so.0` and `libxcb-cursor0` were missing from the bundle, which is now built in a clean `ubuntu:22.04` container that does not have them). The container now installs them (plus the other `libxcb-*` helpers) so they are bundled. The bundle also pins PySide6 below 6.12, whose 6.12.0 release crashes under Python 3.11 in `QPainter.drawPath` (see DT-25). Verified in a clean Ubuntu 22.04 container under Xvfb.
 
 ### v1.7.14 — 2026-09-30
 

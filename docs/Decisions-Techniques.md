@@ -360,3 +360,20 @@ Seul contournement testé et fonctionnel : `script -qec "ssh …" /dev/null`, qu
 - `python:3.11-slim-bullseye` (image officielle Python, Debian 11) : tentée en premier — plus simple qu'ajouter le PPA deadsnakes, glibc 2.31 encore plus ancienne que la cible. Rejetée : Debian Bullseye est en fin de vie standard, ses dépôts `deb.debian.org`/`security.debian.org` renvoient des 404 (paquets déplacés vers `archive.debian.org`), rendant `apt-get install` non fiable sans reconfigurer les sources APT à la main — plus de friction que le PPA deadsnakes sur une image encore pleinement maintenue.
 - Docker au lieu de podman : équivalent fonctionnellement, mais nécessite un démon root (`dockerd`) à installer et faire tourner en permanence, alors que podman s'utilise sans daemon pour ce besoin ponctuel.
 - GitHub Actions (build sur un runner `ubuntu-22.04` à chaque tag) : déplacerait le problème de fiabilité de glibc locale vers l'infrastructure CI/CD du dépôt — solution plus « propre » à terme (élimine la dépendance à la machine de dev), mais modifie le pipeline CI/CD existant (actuellement inexistant, `.github/workflows/` vide) pour un besoin qu'un simple conteneur local résout déjà ; à reconsidérer si le build local devient un point de friction récurrent.
+
+## DT-25 — AppImage : libs xcb à embarquer et PySide6 limité à < 6.12
+
+**Contexte :** après DT-24, le test AppImageHub (PR `#9286`, run sur v1.7.14) ne signalait plus de problème de glibc (réf. `GLIBC_2.35`), mais échouait toujours : `The application exited within 11 seconds instead of showing a window`. Le log (`QT_DEBUG_PLUGINS=1`) donnait la cause : `libqxcb.so cannot load: libxkbcommon-x11.so.0: cannot open shared object file`, avec l'avertissement Qt « xcb-cursor0 or libxcb-cursor0 is needed ». Le plugin `xcb` ne se chargeait pas, donc aucune fenêtre. Avant DT-24, ces libs étaient embarquées depuis l'hôte Arch ; le conteneur `ubuntu:22.04` n'avait installé que `libxkbcommon0`, donc PyInstaller n'avait rien à copier. Invisible en local : l'hôte de développement les possède.
+
+**Décision :** `packaging/build-appimage.sh` installe dans le conteneur `libxkbcommon-x11-0`, `libxcb-cursor0` et les `libxcb-*` associés (icccm4, image0, keysyms1, randr0, render-util0, shape0, xinerama0, xkb1) avant PyInstaller, pour qu'ils soient embarqués. `libgpg-error.so.0` est ajoutée à la liste des libs retirées (avertissement « blacklisted » du lint AppImageHub). Le bundle installe aussi `PySide6>=6.6,<6.12` avant `pip install -e .`.
+
+**Raisons :**
+- Un rebuild avec la dernière version résolue par pip (PySide6 6.12.0) a produit un AppImage qui plante au premier `paintEvent` du Dashboard : `Fatal Python error: none_dealloc: deallocating None` dans `QPainter.drawPath`. Le même code tourne sans problème depuis les sources sous Python 3.14 avec PySide6 6.12.0, et l'AppImage v1.7.14 (PySide6 6.11) tourne : le défaut vient de la combinaison PySide6 6.12.0 + Python 3.11 du conteneur. La contrainte `<6.12` n'est appliquée qu'au bundle AppImage, pas à `pyproject.toml` (l'AUR et le wheel gardent `>=6.6`).
+- Vérifié dans un conteneur `ubuntu:22.04` vierge (aucune lib `xkbcommon-x11` côté système) sous Xvfb : l'application démarre et tourne jusqu'à l'arrêt du timeout.
+
+**Alternatives rejetées :**
+- Renommer l'AppImage pour éviter l'avertissement « name should not contain 'Linux' » : simple avertissement, sans lien avec l'échec ; casserait les liens de la doc et de l'AUR pour un gain cosmétique.
+- Contraindre `PySide6<6.12` dans `pyproject.toml` : toucherait aussi les installations AUR/wheel sous Python 3.14, qui ne sont pas concernées par le crash.
+- Corriger l'avertissement `Categories=Network;System;` (deux catégories principales) : simple indication du lint, le fichier `.desktop` est partagé avec l'AUR ; laissé en l'état.
+
+**À revérifier :** relever la contrainte `<6.12` quand une version de PySide6 corrige le crash sous Python 3.11.
