@@ -219,6 +219,7 @@ python -m build --wheel --no-isolation
 
 # 4b. Build AppImage (NE PAS OUBLIER — asset de chaque release Linux)
 #     lit la version depuis pyproject.toml → dist/NMLinux-X.Y.Z-x86_64.AppImage
+#     + dist/NMLinux-X.Y.Z-x86_64.AppImage.zsync (info de mise à jour, DT-26)
 #     Requiert podman : le bundle PyInstaller est construit dans un conteneur
 #     ubuntu:22.04 (pas sur l'hôte) pour éviter de lier contre une glibc plus
 #     récente que les distributions cibles — voir DT-23/DT-24.
@@ -229,6 +230,7 @@ git push origin main --tags
 gh release create vX.Y.Z \
   dist/nmlinux-X.Y.Z-py3-none-any.whl \
   dist/NMLinux-X.Y.Z-x86_64.AppImage \
+  dist/NMLinux-X.Y.Z-x86_64.AppImage.zsync \
   --title "vX.Y.Z — titre" --notes "..."
 
 # 6. AUR

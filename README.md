@@ -1,6 +1,6 @@
-# NMLinux · v1.7.15
+# NMLinux · v1.7.16
 
-[![Version](https://img.shields.io/badge/version-1.7.15-brightgreen.svg)](https://github.com/thongor77/nmlinux/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.7.16-brightgreen.svg)](https://github.com/thongor77/nmlinux/releases/latest)
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS-orange.svg)](#installation)
@@ -65,6 +65,10 @@ Found a bug anyway? That's useful, not embarrassing — [open an issue](https://
 ---
 
 ## Changelog
+
+### v1.7.16 — 2026-11-03
+
+- **AppImage — update information**: the AppImage now embeds `gh-releases-zsync|thongor77|nmlinux|latest|NMLinux-*x86_64.AppImage.zsync` and each release ships the matching `.zsync` file, so AppImageUpdate and similar tools can delta-update it from the latest GitHub release (requested by the AppImageHub catalog check). See DT-26. No change for AUR/wheel users.
 
 ### v1.7.15 — 2026-11-03
 

@@ -134,8 +134,32 @@ fi
 # ── 7. Pack ───────────────────────────────────────────────────────────────────
 echo "==> Packing AppImage..."
 mkdir -p "$PROJECT_DIR/dist"
-ARCH=x86_64 "$APPIMAGETOOL" "$APPDIR" "$APPIMAGE_OUT"
+# Embed update information so AppImageUpdate & co. can delta-update from the
+# latest GitHub release (gh-releases-zsync reads the .zsync asset of that release).
+UPDATE_INFO="gh-releases-zsync|thongor77|nmlinux|latest|NMLinux-*x86_64.AppImage.zsync"
+ARCH=x86_64 "$APPIMAGETOOL" -u "$UPDATE_INFO" "$APPDIR" "$APPIMAGE_OUT"
+
+# ── 8. .zsync file (published next to the AppImage in the release) ────────────
+# appimagetool only writes it when zsyncmake is installed on the host; otherwise
+# generate it in a throwaway container (podman is already required above).
+ZSYNC_OUT="$APPIMAGE_OUT.zsync"
+if [ ! -f "$ZSYNC_OUT" ]; then
+    echo "==> Generating $(basename "$ZSYNC_OUT")..."
+    if command -v zsyncmake &>/dev/null; then
+        (cd "$(dirname "$APPIMAGE_OUT")" && \
+            zsyncmake -u "$(basename "$APPIMAGE_OUT")" -o "$(basename "$ZSYNC_OUT")" "$(basename "$APPIMAGE_OUT")")
+    else
+        podman run --rm \
+            -v "$(dirname "$APPIMAGE_OUT"):/dist" \
+            -w /dist \
+            -e DEBIAN_FRONTEND=noninteractive \
+            "$BUILD_IMAGE" \
+            bash -c "apt-get update -qq && apt-get install -y -qq --no-install-recommends zsync >/dev/null \
+                && zsyncmake -u '$(basename "$APPIMAGE_OUT")' -o '$(basename "$ZSYNC_OUT")' '$(basename "$APPIMAGE_OUT")'"
+    fi
+fi
 
 echo ""
 echo "Done: $APPIMAGE_OUT"
+echo "      $ZSYNC_OUT"
 echo "sha256: $(sha256sum "$APPIMAGE_OUT" | cut -d' ' -f1)"

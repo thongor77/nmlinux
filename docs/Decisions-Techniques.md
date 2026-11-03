@@ -377,3 +377,19 @@ Seul contournement testé et fonctionnel : `script -qec "ssh …" /dev/null`, qu
 - Corriger l'avertissement `Categories=Network;System;` (deux catégories principales) : simple indication du lint, le fichier `.desktop` est partagé avec l'AUR ; laissé en l'état.
 
 **À revérifier :** relever la contrainte `<6.12` quand une version de PySide6 corrige le crash sous Python 3.11.
+
+## DT-26 — AppImage : information de mise à jour embarquée (gh-releases-zsync)
+
+**Contexte :** le test AppImageHub de v1.7.15 passe mais signale « The AppImage contains no update information, so users cannot update it with AppImageUpdate ». Sans cela, un utilisateur d'AppImage doit retélécharger à la main chaque release.
+
+**Décision :** `packaging/build-appimage.sh` passe `-u "gh-releases-zsync|thongor77|nmlinux|latest|NMLinux-*x86_64.AppImage.zsync"` à `appimagetool` et publie le fichier `.zsync` correspondant comme asset de chaque release (étape 5 de `docs/Maintenance-IA.md` §Release). `appimagetool` ne génère le `.zsync` que si `zsyncmake` est installé sur l'hôte ; sinon le script le produit dans un conteneur `ubuntu:22.04` jetable (paquet `zsync`), `podman` étant déjà requis pour le build.
+
+**Raisons :**
+- Format `gh-releases-zsync` : les outils retrouvent seuls la dernière release GitHub et son `.zsync`, sans serveur à héberger.
+- Conteneur plutôt que `pacman -S zsync` : pas de paquet système supplémentaire ni de `sudo` requis pour builder une release.
+
+**Alternatives rejetées :**
+- Information de mise à jour de type `zsync|<url>` fixe : exigerait de maintenir un hébergement stable de l'URL, alors que GitHub Releases suffit.
+- Ne rien embarquer : l'avertissement AppImageHub resterait, et aucune mise à jour différentielle ne serait possible.
+
+**À noter :** l'information n'existe que dans les AppImage construites à partir de v1.7.16 ; les précédentes ne sont pas mises à jour rétroactivement.
